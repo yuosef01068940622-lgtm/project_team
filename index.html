@@ -152,6 +152,16 @@ table.at{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}
 .rtx b{display:block}.rtx span,.rtx small{display:block;color:var(--mut);font-size:13px}
 .rs{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:3px;font-size:12px}
 table.at{min-width:900px}
+#locBtn{display:flex;align-items:center;gap:6px;max-width:170px}#locBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#locBtn svg:first-child{color:var(--red)}
+.city{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--bd);border-radius:14px;margin-bottom:8px;cursor:pointer;animation:rowin .4s both;transition:.25s}
+.city:hover{transform:translateX(-6px) scale(1.02);border-color:var(--pri);box-shadow:0 8px 18px #0a93962e}
+.city.on{border-color:var(--pri);background:var(--bg)}
+.city .ic3{margin:0;flex:none}.ci b{display:block}.ci small{color:var(--mut);font-size:12px}
+.tag{background:#2a9d8f;color:#fff;border-radius:99px;font-size:11px;padding:0 8px;margin-inline-start:6px;font-weight:400}
+#cityList{max-height:46vh;overflow-y:auto;margin-top:8px}
+#gps{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px}
+#gps.busy::before{content:'';width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 footer{text-align:center;padding:24px;color:var(--mut)}
 </style>
 </head>
@@ -162,7 +172,7 @@ footer{text-align:center;padding:24px;color:var(--mut)}
 <button class="menu-btn" id="menuBtn" aria-label="menu">☰</button>
 <div class="logo" onclick="scrollTo({top:0})"><i>✚</i><span data-t="brand">صحتك</span></div>
 <div class="search"><input id="q" autocomplete="off" data-ph="ph" placeholder="ابحث عن عيادة أو دكتور أو مستشفى..."><div id="sug"></div></div>
-<select class="sel" id="loc"><option>📍 الإسكندرية</option><option>📍 برج العرب</option><option>📍 القاهرة</option><option>📍 الجيزة</option><option>📍 المنصورة</option></select>
+<button class="btn" id="locBtn"></button><select class="sel" id="loc" hidden><option>📍 الإسكندرية</option><option>📍 برج العرب</option><option>📍 القاهرة</option><option>📍 الجيزة</option><option>📍 المنصورة</option></select>
 <button class="btn sos" id="quick">🚨 <span data-t="sos">طوارئ / حجز سريع</span></button>
 <button class="btn" id="my">📅 <span data-t="my">مواعيدي</span><span class="badge" id="cnt" hidden>0</span></button>
 <button class="btn" id="theme" aria-label="theme">🌙</button>
@@ -204,6 +214,7 @@ footer{text-align:center;padding:24px;color:var(--mut)}
 <div class='mth' id='mth'><button type='button' data-m='mail'></button><button type='button' data-m='phone'></button></div><label class='f' id='fName'><span>👤</span><input id="aName" placeholder="الاسم"></label><label class='f'><span>✉️</span><input id="aMail" type="email" placeholder="example@gmail.com" dir="ltr"></label><label class='f' id='fPhone'><span class='cc'>+20</span><input id="aPhone" type="tel" inputmode="numeric" placeholder="1012345678" maxlength="11" dir="ltr"></label><label class='f'><span>🔒</span><input id="aPass" type="password" placeholder="••••••" dir="ltr">
 <button type='button' class='eye' onclick="const p=$('#aPass');p.type=p.type==='password'?'text':'password'">👁️</button></label><button class="btn p" id="authGo" style="width:100%"></button></div></div></div>
 
+<div class="ov" id="locM"><div class="md"><h3 id="locT"></h3><input id="lq" autocomplete="off"><button class="btn p" id="gps" style="width:100%"></button><div id="gpsMsg" class="pr"></div><div id="cityList"></div></div></div>
 <div class="ov" id="hM"><div class="md"><h3 id="hT"></h3><div class="grid" id="hSp"></div></div></div>
 <div class="ov" id="bookM"><div class="md"><h3 id="bookT"></h3><div id='bLoc' hidden></div><label data-t='lcity'></label><select id='bCity' onchange='fillFac()'></select><label data-t='lfac'></label><select id='bFac' onchange='fillDoc(-1)'></select><label data-t='ldr'></label><select id='bDoc' onchange='info()'></select><div id='bInfo' class='pr'></div><label data-t='lrem'></label><select id='bRem'></select>
 <label data-t="date">التاريخ</label><input type="date" id="bDate">
@@ -302,6 +313,33 @@ box.querySelector('[data-s]').onclick=()=>{box.remove();setTimeout(()=>{if(demo|
 function fire(a,demo){const ar=lang==='ar',i=ar?0:1,mins=demo?15:Math.max(0,Math.round((dtv(a)-Date.now())/60000));beep();ringBox(a,mins,demo);
 try{if('Notification' in window&&Notification.permission==='granted')new Notification(ar?'تذكير بموعدك':'Appointment reminder',{body:`${a.doc[i]} · ${a.f[i]} · ${a.d} ${a.t}`})}catch(e){}}
 setInterval(()=>{const now=Date.now();appts.forEach(a=>{if(a.st==='up'&&a.rem>0&&!a.fired&&dtv(a)>now&&dtv(a)-now<=a.rem*60000){a.fired=true;fire(a)}})},15000);
+const CXY=[[31.2001,29.9187],[30.84,29.67],[30.0444,31.2357],[30.0131,31.2089],[31.0409,31.3785]];
+let uloc=null;
+const normC=s=>s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
+const hav=(a,b,c,d)=>{const R=6371,r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+try{const sv=localStorage.getItem('city');if(sv!==null&&CITY[+sv])$('#loc').selectedIndex=+sv}catch(e){}
+function setLocBtn(){const ar=lang==='ar';$('#locBtn').innerHTML=ico(`<path d='M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z'/><circle cx='12' cy='10' r='2.5'/>`)+`<span>${CITY[$('#loc').selectedIndex][ar?0:1]}</span>`+ico(`<path d='M6 9l6 6 6-6'/>`)}
+function drawCities(){const ar=lang==='ar',q=normC($('#lq').value),cur=$('#loc').selectedIndex;
+const list=CITY.map((c,i)=>({i,n:c[ar?0:1],d:uloc?hav(uloc.lat,uloc.lng,CXY[i][0],CXY[i][1]):null})).filter(x=>!q||normC(CITY[x.i][0]+' '+CITY[x.i][1]).includes(q));
+if(uloc)list.sort((a,b)=>a.d-b.d);
+$('#cityList').innerHTML=list.length?list.map((x,k)=>{const h=HC.filter(c=>c===x.i).length,cl=CC.filter(c=>c===x.i).length,dc=DOC.filter(d=>d[5].startsWith(CITY[x.i][0])).length,cc=TC[x.i%8];
+return `<div class='city${x.i===cur?' on':''}' data-i='${x.i}' style='animation-delay:${k*60}ms'>${tile(SG[0],cc[0],cc[1])}<div class='ci'><b>${x.n}${k===0&&uloc?`<span class='tag'>${ar?'الأقرب':'Nearest'}</span>`:''}</b><small>${h} ${ar?'مستشفى':'hospitals'} · ${cl} ${ar?'عيادة':'clinics'} · ${dc} ${ar?'دكتور':'doctors'}</small></div>${x.d!=null?`<em class='nb'>${x.d<1?'<1':Math.round(x.d)} ${ar?'كم':'km'}</em>`:''}</div>`}).join(''):`<p>${t('nores')}</p>`}
+function pickCity(i){$('#loc').selectedIndex=i;$('#loc').onchange();setLocBtn();$('#locM').classList.remove('on');try{localStorage.setItem('city',i)}catch(e){}}
+function useGps(){const ar=lang==='ar',m=$('#gpsMsg');
+if(!navigator.geolocation){m.textContent=ar?'المتصفح لا يدعم تحديد الموقع':'Geolocation not supported';return}
+m.textContent=ar?'جاري تحديد موقعك...':'Locating...';$('#gps').classList.add('busy');
+navigator.geolocation.getCurrentPosition(p=>{uloc={lat:p.coords.latitude,lng:p.coords.longitude};
+const d=CITY.map((c,i)=>hav(uloc.lat,uloc.lng,CXY[i][0],CXY[i][1])),i=d.indexOf(Math.min(...d));
+$('#gps').classList.remove('busy');
+m.textContent=d[i]>150?(ar?'موقعك بعيد عن المدن المتاحة، اخترنا الأقرب: ':'You are far from available cities; nearest: ')+CITY[i][ar?0:1]:(ar?'تم تحديد موقعك: ':'Located: ')+CITY[i][ar?0:1];
+drawCities();setTimeout(()=>pickCity(i),1100)},
+()=>{$('#gps').classList.remove('busy');m.textContent=ar?'تعذر تحديد الموقع (اسمح بالإذن أو اختر مدينتك يدوياً)':'Could not get location (allow permission or pick manually)'},{timeout:8000})}
+$('#locBtn').onclick=()=>{const ar=lang==='ar';$('#locT').textContent=ar?'اختر موقعك':'Choose your location';$('#lq').placeholder=ar?'ابحث عن مدينة...':'Search a city...';$('#gps').textContent=ar?'استخدم موقعي الحالي':'Use my current location';$('#lq').value='';$('#gpsMsg').textContent='';drawCities();$('#locM').classList.add('on');setTimeout(()=>$('#lq').focus(),50)};
+$('#gps').onclick=useGps;
+$('#lq').oninput=drawCities;
+$('#lq').onkeydown=e=>{if(e.key==='Enter'){const c=$('#cityList .city');if(c)pickCity(+c.dataset.i)}};
+$('#cityList').onclick=e=>{const c=e.target.closest('.city');if(c)pickCity(+c.dataset.i)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.on:not(#sideOv)').forEach(o=>o.classList.remove('on'))});
 const PAY=[['💵',' كاش في العيادة','Cash at clinic'],['💳','بطاقة بنكية','Bank card'],['📱','محفظة إلكترونية','Mobile wallet'],['🏦','تحويل بنكي','Bank transfer'],['🛡️','تأمين صحي','Health insurance']];
 const L=i=>lang==='ar'?i[1]:i[2];
 const t=k=>T[lang][k];
@@ -328,7 +366,7 @@ document.querySelectorAll('#hosps .card').forEach(c=>c.onclick=()=>openHosp(+c.d
 $('#docsGrid').innerHTML=DOC.filter(d=>d[5].startsWith(CITY[ci][0])).map(d=>`<div class="card rv" data-n="${lang==='ar'?d[0]:d[1]}"><div class="av">👨‍⚕️</div><b>${lang==='ar'?d[0]:d[1]}</b><br><small>${lang==='ar'?d[2]:d[3]}</small>${pr(d[4])}${lc(d[5],d[6])}${bk}</div>`).join('');
 $('#clGrid').innerHTML=CL.filter(c=>c[4].startsWith(CITY[ci][0])).map(c=>`<div class="card rv" data-n="${L(c)}">${ic(CLS[CL.indexOf(c)])}<b>${L(c)}</b>${pr(c[3])}${lc(c[4],c[5])}${bk}</div>`).join('');
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
-sideLinks();sideUser();
+sideLinks();sideUser();setLocBtn();
 $('#q').placeholder=t('ph');$('#aName').placeholder=t('name');
 $('#lang').textContent=lang==='ar'?'English':'عربي';
 document.querySelectorAll('#docsGrid .av').forEach((e,i)=>{const c=TC[(i+2)%8];e.outerHTML=tile(SG[2],c[0],c[1])});
